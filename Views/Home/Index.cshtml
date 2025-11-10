@@ -1,0 +1,139 @@
+@model AuthenticationAPI.ViewModels.HomeViewModel
+@{
+    ViewData["Title"] = "Login/Register";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewData["Title"]</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .auth-container {
+            max-width: 900px;
+            margin: 50px auto;
+        }
+        .divider {
+            border-right: 1px solid #dee2e6;
+        }
+        .field-validation-error {
+            color: #dc3545;
+            font-size: 80%;
+        }
+        .validation-summary-errors {
+            margin-bottom: 1rem;
+        }
+        .validation-summary-errors ul {
+            margin-bottom: 0;
+            padding-left: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container auth-container">
+        <div class="row">
+            <!-- Login Form -->
+            <div class="col-md-6 divider">
+                <h2 class="mb-4">Login</h2>
+                <form method="post" asp-controller="Home" asp-action="Login">
+                    @Html.AntiForgeryToken()
+                    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[""].Errors.Any())
+                    {
+                        <div class="alert alert-danger">
+                            @Html.ValidationSummary(false, "", new { @class = "text-danger" })
+                        </div>
+                    }
+                    
+                    <div class="mb-3">
+                        <label asp-for="LoginModel.Username" class="form-label"></label>
+                        <input asp-for="LoginModel.Username" class="form-control" />
+                        <span asp-validation-for="LoginModel.Username" class="field-validation-error"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="LoginModel.Password" class="form-label"></label>
+                        <input asp-for="LoginModel.Password" class="form-control" />
+                        <span asp-validation-for="LoginModel.Password" class="field-validation-error"></span>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input asp-for="LoginModel.RememberMe" class="form-check-input" />
+                        <label asp-for="LoginModel.RememberMe" class="form-check-label"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Login</button>
+                </form>
+            </div>
+
+            <!-- Register Form -->
+            <div class="col-md-6">
+                <h2 class="mb-4">Register</h2>
+                <form method="post" asp-controller="Home" asp-action="Register">
+                    @Html.AntiForgeryToken()
+                    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[""].Errors.Any())
+                    {
+                        <div class="alert alert-danger">
+                            @Html.ValidationSummary(false, "", new { @class = "text-danger" })
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="RegisterModel.Username" class="form-label"></label>
+                        <input asp-for="RegisterModel.Username" class="form-control" />
+                        <span asp-validation-for="RegisterModel.Username" class="field-validation-error"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="RegisterModel.FirstName" class="form-label"></label>
+                            <input asp-for="RegisterModel.FirstName" class="form-control" />
+                            <span asp-validation-for="RegisterModel.FirstName" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="RegisterModel.LastName" class="form-label"></label>
+                            <input asp-for="RegisterModel.LastName" class="form-control" />
+                            <span asp-validation-for="RegisterModel.LastName" class="field-validation-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="RegisterModel.Password" class="form-label"></label>
+                        <input asp-for="RegisterModel.Password" class="form-control" />
+                        <span asp-validation-for="RegisterModel.Password" class="field-validation-error"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="RegisterModel.ConfirmPassword" class="form-label"></label>
+                        <input asp-for="RegisterModel.ConfirmPassword" class="form-control" />
+                        <span asp-validation-for="RegisterModel.ConfirmPassword" class="field-validation-error"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="RegisterModel.Email" class="form-label"></label>
+                        <input asp-for="RegisterModel.Email" class="form-control" />
+                        <span asp-validation-for="RegisterModel.Email" class="field-validation-error"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="RegisterModel.PhoneNumber" class="form-label"></label>
+                        <input asp-for="RegisterModel.PhoneNumber" class="form-control" />
+                        <span asp-validation-for="RegisterModel.PhoneNumber" class="field-validation-error"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-success">Register</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.3/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+
+    @section Scripts {
+        @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    }
+</body>
+</html>

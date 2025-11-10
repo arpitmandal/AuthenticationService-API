@@ -1,0 +1,37 @@
+@model IEnumerable<AuthenticationAPI.ViewModels.UserViewModel>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Full Name</th>
+                <th>Company</th>
+                <th>Email</th>
+                <th>Contact</th>
+                <th>Role</th>
+                <th>Address</th>
+                <th>Created By</th>
+                <th>Created</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model)
+            {
+                <tr>
+                    <td>@user.Username</td>
+                    <td>@user.FirstName @user.LastName</td>
+                    <td>@user.Company</td>
+                    <td>@user.Email</td>
+                    <td>@user.PhoneNumber</td>
+                    <td>@user.RoleName</td>
+                    <td>@user.Address</td>
+                    <td>@user.CreatedBy</td>
+                    <td>@user.CreatedAt.ToString("yyyy-MM-dd")</td>
+                    <td>@(user.IsActive ? "Active" : "Inactive")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
