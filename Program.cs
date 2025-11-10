@@ -11,9 +11,8 @@ using System.Reflection;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
-
 // ------------------------------------
-// Configure Serilog
+// Serilog
 // ------------------------------------
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
@@ -24,26 +23,34 @@ Log.Logger = new LoggerConfiguration()
 builder.Host.UseSerilog();
 
 // ------------------------------------
-// Add services to the container
+// MVC
 // ------------------------------------
 builder.Services.AddControllersWithViews()
     .AddRazorRuntimeCompilation();
 
 // ------------------------------------
-// Configure DbContext
+// Config from ENV first, then appsettings
+// (Double underscore maps to ":" in .NET)
 // ------------------------------------
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "server=localhost;port=3306;database=Auth;user=root;password=jc381388m;";
+var connectionString =
+    Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+    ?? builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("DB connection string not configured");
 
+var jwtKey =
+    Environment.GetEnvironmentVariable("Jwt__Key")
+    ?? builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("JWT Key not configured");
+
+// ------------------------------------
+// DbContext
+// ------------------------------------
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
 // ------------------------------------
-// Configure Authentication (Cookie-based and JWT)
+// Auth (Cookie + JWT)
 // ------------------------------------
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("JWT Key not configured");
-
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = CookieAuthenticationDefaults.AuthenticationScheme;
@@ -65,8 +72,7 @@ builder.Services.AddAuthentication(options =>
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(
-            Encoding.ASCII.GetBytes(jwtKey)),
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtKey)),
         ValidateIssuer = false,
         ValidateAudience = false,
         ClockSkew = TimeSpan.Zero
@@ -74,7 +80,7 @@ builder.Services.AddAuthentication(options =>
 });
 
 // ------------------------------------
-// Configure Swagger / OpenAPI
+// Swagger
 // ------------------------------------
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -84,14 +90,9 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1",
         Title = "Authentication API",
         Description = "An ASP.NET Core Web API for managing user authentication",
-        Contact = new OpenApiContact
-        {
-            Name = "Arpit Mandal",
-            Email = "arpitmandal@example.com"
-        }
+        Contact = new OpenApiContact { Name = "Arpit Mandal", Email = "arpitmandal@example.com" }
     });
 
-    // Enable JWT Authentication in Swagger
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
@@ -107,11 +108,7 @@ builder.Services.AddSwaggerGen(options =>
         {
             new OpenApiSecurityScheme
             {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
             },
             Array.Empty<string>()
         }
@@ -122,15 +119,25 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddApplicationServices();
+
 var app = builder.Build();
-if (app.Environment.IsDevelopment())
+
+// ------------------------------------
+// Auto-apply EF migrations (toggle with env)
+// ------------------------------------
+if ((Environment.GetEnvironmentVariable("APPLY_MIGRATIONS") ?? "false")
+        .Equals("true", StringComparison.OrdinalIgnoreCase))
 {
-    app.UseDeveloperExceptionPage();
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
 }
-else
-{
-    app.UseExceptionHandler("/Error");
-}
+
+// ------------------------------------
+// Pipeline
+// ------------------------------------
+if (app.Environment.IsDevelopment()) app.UseDeveloperExceptionPage();
+else app.UseExceptionHandler("/Error");
 
 app.UseSwagger();
 app.UseSwaggerUI(c =>
@@ -143,9 +150,11 @@ app.UseApplicationMiddleware(app.Environment);
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+
+// Health endpoint for AWS/AppRunner
+app.MapGet("/health", () => Results.Ok("ok"));
 
 app.Run();
